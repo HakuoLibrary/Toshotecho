@@ -200,7 +200,8 @@ button:not(:disabled):active{transform:scale(.96)}
 }
 #howToOk{margin-top:22px}
 
-/* 画像拡大 */
+
+/* 画像拡大表示 */
 #imageModal{
   display:none;
   position:fixed;
@@ -209,40 +210,250 @@ button:not(:disabled):active{transform:scale(.96)}
   background:#000e;
   align-items:center;
   justify-content:center;
-  padding:20px;
+  flex-direction:column;
+  padding:65px 20px 20px;
 }
-#imageModal.open{display:flex}
+
+#imageModal.open{
+  display:flex;
+}
+
 #imageModal img{
   max-width:100%;
-  max-height:88vh;
+  max-height:calc(100vh - 110px);
   object-fit:contain;
   border-radius:8px;
 }
+
 #imageClose{
   position:absolute;
   top:12px;
   right:12px;
+  z-index:10;
   background:white;
   font-size:20px;
+  cursor:pointer;
+  pointer-events:auto;
 }
+
+#imageInfo{
+  position:absolute;
+  top:13px;
+  left:60px;
+  right:60px;
+  z-index:5;
+  color:white;
+  text-align:center;
+  pointer-events:none;
+  line-height:1.6;
+}
+
+#imageSender{
+  font-size:15px;
+  font-weight:bold;
+}
+
+#imageDate{
+  font-size:12px;
+  color:#ddd;
+}
+
 #modalContent{
   display:flex;
   align-items:center;
   justify-content:center;
   width:100%;
   height:100%;
+  min-height:0;
+  pointer-events:none;
 }
+
 @media(max-width:480px){
-  header{font-size:18px;padding:15px 12px}
-  main{padding:9px}
-  .panel{padding:12px}
-  #messages{height:55vh}
-  .msg{max-width:92%}
-  .tools{gap:5px}
-  .tools button{padding:9px}
-  .entry-heading h2{font-size:19px}
-  .how-to-content{padding:20px 16px;max-height:88vh}
+  #imageModal{
+    padding:65px 10px 15px;
+  }
+
+  #imageModal img{
+    max-height:calc(100vh - 100px);
+  }
+
+  #imageSender{
+    font-size:14px;
+  }
 }
+
+
+/* メッセージ読み込み表示 */
+#loadingArea{
+  padding:15px;
+  margin-bottom:10px;
+  background:#f5fbf7;
+  border-radius:12px;
+  text-align:center;
+}
+
+#loadingArea[hidden]{
+  display:none;
+}
+
+.loading-title{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  font-size:13px;
+  color:#398454;
+  margin-bottom:12px;
+}
+
+.loading-spinner{
+  width:19px;
+  height:19px;
+  border:3px solid #ccebd6;
+  border-top-color:#06c755;
+  border-radius:50%;
+  animation:loading-spin .7s linear infinite;
+}
+
+@keyframes loading-spin{
+  to{transform:rotate(360deg)}
+}
+
+.loading-track{
+  height:8px;
+  background:#dcefe3;
+  border-radius:20px;
+  overflow:hidden;
+}
+
+#loadingBar{
+  width:0%;
+  height:100%;
+  background:#06c755;
+  border-radius:20px;
+  transition:width .25s ease;
+}
+
+#loadingPercent{
+  margin-top:6px;
+  font-size:12px;
+  color:#398454;
+}
+
+
+/* プロフィール画像 */
+#avatarSection{
+  margin:15px 0;
+}
+
+.avatar-select{
+  display:flex;
+  align-items:center;
+  gap:15px;
+  margin-top:8px;
+}
+
+#avatarPreview{
+  width:65px;
+  height:65px;
+  border-radius:50%;
+  object-fit:cover;
+  background:#ddd;
+  border:2px solid #06c755;
+}
+
+#avatarSelect{
+  background:#e8f7ed;
+  color:#176e38;
+  border:1px solid #b9e7c8;
+  font-weight:bold;
+}
+
+/* 画像編集画面 */
+#avatarEditor{
+  position:fixed;
+  inset:0;
+  z-index:4000;
+  background:#000a;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:15px;
+}
+
+#avatarEditor[hidden]{
+  display:none;
+}
+
+.avatar-editor-card{
+  background:white;
+  width:100%;
+  max-width:400px;
+  border-radius:18px;
+  padding:22px;
+  text-align:center;
+}
+
+#avatarCropArea{
+  width:240px;
+  height:240px;
+  border-radius:50%;
+  overflow:hidden;
+  border:3px solid #06c755;
+  margin:20px auto;
+  position:relative;
+  background:#eee;
+  touch-action:none;
+}
+
+#avatarCropImage{
+  position:absolute;
+  max-width:none;
+  max-height:none;
+  user-select:none;
+  -webkit-user-drag:none;
+  pointer-events:none;
+  transform-origin:center;
+}
+
+#avatarZoom{
+  width:100%;
+  margin:12px 0;
+}
+
+.avatar-editor-actions{
+  display:flex;
+  gap:10px;
+  margin-top:18px;
+}
+
+.avatar-editor-actions button{
+  flex:1;
+}
+
+/* メッセージのプロフィール */
+.profile{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin:0 4px 4px;
+}
+
+.message-avatar{
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  object-fit:cover;
+  flex-shrink:0;
+  background:#ddd;
+}
+
+.who{
+  font-size:11px;
+  color:#777;
+  margin:0;
+}
+
 </style>
 </head>
 <body>
@@ -262,10 +473,42 @@ button:not(:disabled):active{transform:scale(.96)}
 <label for="pass">合言葉</label>
 <input id="pass" type="password" maxlength="80" placeholder="グループの合言葉">
 
+
 <label for="nick">ニックネーム</label>
 <input id="nick" maxlength="24" placeholder="表示する名前">
 
+<!-- プロフィール画像 -->
+<div id="avatarSection">
+
+  <label>自分のアイコン（任意）</label>
+
+  <div class="avatar-select">
+
+    <img id="avatarPreview"
+         alt="プロフィール画像"
+         src="">
+
+    <div>
+      <button type="button" id="avatarSelect">
+        画像を選択
+      </button>
+
+      <p class="small">
+        設定しなくても参加できます。
+      </p>
+    </div>
+
+  </div>
+
+  <input type="file"
+         id="avatarFile"
+         accept="image/*"
+         hidden>
+
+</div>
+
 <button id="join" class="primary">参加する</button>
+
 <p id="entryStatus" class="small">Firebaseに接続しています...</p>
 </section>
 
@@ -284,6 +527,21 @@ button:not(:disabled):active{transform:scale(.96)}
 <button id="clearSearch">クリア</button>
 </div>
 <div id="searchResults"></div>
+<!-- メッセージ読み込み表示 -->
+<div id="loadingArea" hidden>
+
+  <div class="loading-title">
+    <span class="loading-spinner"></span>
+    <span id="loadingText">メッセージを読み込み中...</span>
+  </div>
+
+  <div class="loading-track">
+    <div id="loadingBar"></div>
+  </div>
+
+  <div id="loadingPercent">0％</div>
+
+</div>
 <div id="messages" aria-live="polite"></div>
 
 <div class="composer">
@@ -393,11 +651,65 @@ button:not(:disabled):active{transform:scale(.96)}
  </div>
 </div>
 
+
 <!-- 画像拡大表示 -->
 <div id="imageModal" role="dialog" aria-modal="true" aria-label="画像拡大表示">
-<button id="imageClose" aria-label="閉じる">✕</button>
-<div id="modalContent"></div>
+
+  <button id="imageClose" type="button" aria-label="閉じる">✕</button>
+
+  <div id="imageInfo">
+    <div id="imageSender"></div>
+    <div id="imageDate"></div>
+  </div>
+
+  <div id="modalContent"></div>
+
 </div>
+
+
+
+<!-- プロフィール画像編集 -->
+<div id="avatarEditor" hidden>
+
+  <div class="avatar-editor-card">
+
+    <h3>プロフィール画像を調整</h3>
+
+    <p class="small">
+      画像をドラッグして位置を調整できます。
+    </p>
+
+    <div id="avatarCropArea">
+      <img id="avatarCropImage" alt="画像編集">
+    </div>
+
+    <label>
+      拡大・縮小
+      <input type="range"
+             id="avatarZoom"
+             min="1"
+             max="3"
+             step="0.01"
+             value="1">
+    </label>
+
+    <div class="avatar-editor-actions">
+      <button type="button" id="avatarCancel">
+        キャンセル
+      </button>
+
+      <button type="button"
+              id="avatarComplete"
+              class="primary">
+        完了
+      </button>
+    </div>
+
+  </div>
+
+</div>
+
+
 
 <script type="module">
 import {initializeApp}
@@ -427,6 +739,243 @@ let photoData="",attachmentData=null,editingId=null,replyTo=null,selectedMessage
 let messageCache=new Map();
 let pressTimer=null,longPressed=false;
 let joining=false;
+
+
+/* プロフィール画像 */
+let avatarData="";
+let avatarTemp="";
+let avatarImage=null;
+
+let avatarX=0;
+let avatarY=0;
+let avatarScale=1;
+
+let avatarDragging=false;
+let avatarStartX=0;
+let avatarStartY=0;
+let avatarBaseX=0;
+let avatarBaseY=0;
+
+const avatarColors=[
+ "#e57373","#64b5f6","#81c784",
+ "#ffb74d","#ba68c8","#4db6ac",
+ "#f06292","#90a4ae","#7986cb",
+ "#a1887f"
+];
+
+/* 未設定時のランダム単色アイコン */
+function makeDefaultAvatar(){
+
+ const color=
+  avatarColors[Math.floor(Math.random()*avatarColors.length)];
+
+ const svg=`
+ <svg xmlns="http://www.w3.org/2000/svg"
+      width="200" height="200">
+   <rect width="200" height="200"
+         rx="100" fill="${color}"/>
+   <circle cx="100" cy="75" r="35"
+           fill="white" opacity=".9"/>
+   <path d="M35 190 Q35 115 100 115
+            Q165 115 165 190"
+         fill="white" opacity=".9"/>
+ </svg>`;
+
+ return "data:image/svg+xml;base64,"+
+  btoa(svg);
+}
+
+/* 画像選択 */
+$("avatarSelect").onclick=()=>{
+ $("avatarFile").click();
+};
+
+$("avatarFile").onchange=e=>{
+
+ const file=e.target.files?.[0];
+ if(!file)return;
+
+ if(!file.type.startsWith("image/")){
+  sayEntry("画像ファイルを選択してください。");
+  return;
+ }
+
+ if(file.size>5*1024*1024){
+  sayEntry("プロフィール画像は5MB以下にしてください。");
+  e.target.value="";
+  return;
+ }
+
+ const reader=new FileReader();
+
+ reader.onload=()=>{
+  avatarTemp=reader.result;
+
+  avatarImage=new Image();
+
+  avatarImage.onload=()=>{
+   openAvatarEditor();
+  };
+
+  avatarImage.src=avatarTemp;
+ };
+
+ reader.readAsDataURL(file);
+};
+
+/* 編集画面 */
+function openAvatarEditor(){
+
+ $("avatarEditor").hidden=false;
+
+ avatarX=0;
+ avatarY=0;
+ avatarScale=1;
+
+ $("avatarZoom").value=1;
+
+ updateAvatarCrop();
+}
+
+/* 画像表示位置の更新 */
+function updateAvatarCrop(){
+
+ const img=$("avatarCropImage");
+ const area=$("avatarCropArea");
+
+ const size=240;
+
+ const baseScale=Math.max(
+  size/avatarImage.width,
+  size/avatarImage.height
+ );
+
+ const width=avatarImage.width*baseScale;
+ const height=avatarImage.height*baseScale;
+
+ const scaledWidth=width*avatarScale;
+ const scaledHeight=height*avatarScale;
+
+ img.src=avatarTemp;
+
+ img.style.width=scaledWidth+"px";
+ img.style.height=scaledHeight+"px";
+
+ img.style.left=
+  ((size-scaledWidth)/2+avatarX)+"px";
+
+ img.style.top=
+  ((size-scaledHeight)/2+avatarY)+"px";
+}
+
+/* 拡大縮小 */
+$("avatarZoom").oninput=e=>{
+ avatarScale=Number(e.target.value);
+ updateAvatarCrop();
+};
+
+/* ドラッグ開始 */
+$("avatarCropArea").onpointerdown=e=>{
+
+ avatarDragging=true;
+
+ avatarStartX=e.clientX;
+ avatarStartY=e.clientY;
+
+ avatarBaseX=avatarX;
+ avatarBaseY=avatarY;
+
+ $("avatarCropArea").setPointerCapture(e.pointerId);
+};
+
+/* ドラッグ移動 */
+$("avatarCropArea").onpointermove=e=>{
+
+ if(!avatarDragging)return;
+
+ avatarX=avatarBaseX+
+  (e.clientX-avatarStartX);
+
+ avatarY=avatarBaseY+
+  (e.clientY-avatarStartY);
+
+ updateAvatarCrop();
+};
+
+/* ドラッグ終了 */
+$("avatarCropArea").onpointerup=()=>{
+ avatarDragging=false;
+};
+
+$("avatarCropArea").onpointercancel=()=>{
+ avatarDragging=false;
+};
+
+/* キャンセル */
+$("avatarCancel").onclick=()=>{
+ $("avatarEditor").hidden=true;
+ $("avatarFile").value="";
+ avatarTemp="";
+};
+
+/* 完了・円形画像の生成 */
+$("avatarComplete").onclick=()=>{
+
+ const size=400;
+
+ const canvas=document.createElement("canvas");
+ canvas.width=size;
+ canvas.height=size;
+
+ const ctx=canvas.getContext("2d");
+
+ const baseScale=Math.max(
+  size/avatarImage.width,
+  size/avatarImage.height
+ );
+
+ const scale=baseScale*avatarScale;
+
+ const width=avatarImage.width*scale;
+ const height=avatarImage.height*scale;
+
+ const offsetX=(size-width)/2+avatarX*(size/240);
+ const offsetY=(size-height)/2+avatarY*(size/240);
+
+ ctx.drawImage(
+  avatarImage,
+  offsetX,
+  offsetY,
+  width,
+  height
+ );
+
+ /* 円形に切り抜き */
+ const circleCanvas=document.createElement("canvas");
+ circleCanvas.width=size;
+ circleCanvas.height=size;
+
+ const circleCtx=circleCanvas.getContext("2d");
+
+ circleCtx.beginPath();
+ circleCtx.arc(size/2,size/2,size/2,0,Math.PI*2);
+ circleCtx.clip();
+
+ circleCtx.drawImage(canvas,0,0);
+
+ avatarData=circleCanvas.toDataURL(
+  "image/jpeg",
+  0.85
+ );
+
+ $("avatarPreview").src=avatarData;
+
+ $("avatarEditor").hidden=true;
+
+ sayEntry("プロフィール画像を設定しました。");
+};
+
+
 let initialLoadComplete=false;
 let initialMessagesPending=0;
 
@@ -444,20 +993,120 @@ function scrollToBottom(){
   });
 }
 
+/* 読み込み進捗表示 */
+let loadingProgress=0;
+let loadingTimer=null;
+
+function startLoading(){
+
+ clearInterval(loadingTimer);
+
+ loadingProgress=0;
+
+ $("loadingArea").hidden=false;
+ $("loadingBar").style.width="0%";
+ $("loadingPercent").textContent="0％";
+ $("loadingText").textContent="メッセージを読み込み中...";
+
+ loadingTimer=setInterval(()=>{
+
+  if(loadingProgress<90){
+   loadingProgress+=Math.max(
+    0.5,
+    (90-loadingProgress)*0.08
+   );
+
+   loadingProgress=Math.min(90,loadingProgress);
+
+   updateLoading();
+  }
+
+ },150);
+}
+
+function updateLoading(){
+
+ $("loadingBar").style.width=
+  loadingProgress+"%";
+
+ $("loadingPercent").textContent=
+  Math.floor(loadingProgress)+"％";
+}
+
+function finishLoading(){
+
+ clearInterval(loadingTimer);
+
+ loadingProgress=100;
+ updateLoading();
+
+ $("loadingText").textContent=
+  "メッセージの読み込みが完了しました！";
+
+ setTimeout(()=>{
+  $("loadingArea").hidden=true;
+ },700);
+}
+
 
 try{
- app=initializeApp(firebaseConfig);
- auth=getAuth(app);
- db=getDatabase(app);
- onAuthStateChanged(auth,u=>{
-  if(u){
-   user=u;
-   sayEntry("接続準備完了。グループ情報を入力してください。");
-  }
- });
- signInAnonymously(auth).catch(e=>sayEntry("認証エラー："+e.message));
-}catch(e){
- sayEntry("Firebase設定を確認してください。");
+
+  app=initializeApp(firebaseConfig);
+  auth=getAuth(app);
+  db=getDatabase(app);
+
+  sayEntry("Firebaseに接続しています...");
+
+  onAuthStateChanged(
+    auth,
+    u=>{
+
+      if(u){
+
+        user=u;
+
+        sayEntry(
+          "接続準備完了。グループ情報を入力してください。"
+        );
+
+      }else{
+
+        user=null;
+
+        sayEntry("Firebase認証中です...");
+
+      }
+
+    },
+    error=>{
+
+      console.error("Firebase認証状態エラー:",error);
+
+      sayEntry(
+        "認証状態の取得に失敗しました。ページを再読み込みしてください。"
+      );
+
+    }
+  );
+
+  signInAnonymously(auth).catch(error=>{
+
+    console.error("Firebase匿名認証エラー:",error);
+
+    sayEntry(
+      "認証エラー："+error.message
+    );
+
+  });
+
+}catch(error){
+
+  console.error("Firebase初期化エラー:",error);
+
+  sayEntry(
+    "Firebaseに接続できません。設定を確認してください。"
+  );
+
 }
 
 /* 使い方ポップアップ */
@@ -507,6 +1156,32 @@ $("join").onclick=async()=>{
 
  try{
   roomId=await makeRoomId(roomName,pass);
+  /* プロフィール画像の決定 */
+  if(!avatarData){
+   avatarData=makeDefaultAvatar();
+  }
+
+  /* プロフィール情報を保存 */
+  try{
+
+   await set(
+    ref(db,`rooms/${roomId}/users/${user.uid}`),
+    {
+     uid:user.uid,
+     nick:nickname,
+     avatar:avatarData
+    }
+   );
+
+  }catch(e){
+
+   console.error("プロフィール保存エラー:",e);
+
+   throw new Error(
+    "プロフィール画像の保存に失敗しました。Firebaseの権限を確認してください。"
+   );
+
+  }
   $("roomTitle").textContent=roomName;
   $("entry").style.display="none";
   $("chat").style.display="block";
@@ -516,6 +1191,7 @@ $("join").onclick=async()=>{
   messageCache.clear();
   initialLoadComplete=false;
   initialMessagesPending=0;
+  startLoading();
 
   const list=query(messagesRef());
 
@@ -535,6 +1211,9 @@ $("join").onclick=async()=>{
      clearTimeout(window._initialLoadTimer);
      window._initialLoadTimer=setTimeout(()=>{
        initialLoadComplete=true;
+
+       finishLoading();
+
        requestAnimationFrame(()=>{
          requestAnimationFrame(scrollToBottom);
        });
@@ -555,6 +1234,25 @@ $("join").onclick=async()=>{
    if(removedElement)animateMessageRemoval(removedElement);
    runSearch();
   });
+
+  // メッセージが0件の場合でも読み込みを終了する
+  clearTimeout(window._initialLoadTimer);
+
+  window._initialLoadTimer=setTimeout(()=>{
+
+    if(!initialLoadComplete){
+
+      initialLoadComplete=true;
+
+      finishLoading();
+
+      requestAnimationFrame(()=>{
+        requestAnimationFrame(scrollToBottom);
+      });
+
+    }
+
+  },1500);
 
   say("接続しました");
  }catch(e){
@@ -687,9 +1385,20 @@ function render(id,m){
  wrap.id="m-"+id;
  wrap.className="msg"+(m.uid===user.uid?" mine":"");
 
+ /* 送信者情報 */
+ const profile=document.createElement("div");
+ profile.className="profile";
+
+ const avatar=document.createElement("img");
+ avatar.className="message-avatar";
+ avatar.src=m.avatar||makeDefaultAvatar();
+ avatar.alt="プロフィール画像";
+
  const who=document.createElement("div");
  who.className="who";
  who.textContent=m.nick||"参加者";
+
+ profile.append(avatar,who);
 
  const bubble=document.createElement("div");
  bubble.className="bubble";
@@ -725,12 +1434,18 @@ function render(id,m){
  }
 
  if(m.image){
-  const img=document.createElement("img");
-  img.src=m.image;
-  img.alt="送信画像";
-  img.loading="lazy";
-  img.onclick=()=>openImage(m.image);
-  bubble.append(img);
+   const img=document.createElement("img");
+   img.src=m.image;
+   img.alt="送信画像";
+   img.loading="lazy";
+
+   img.onclick=(e)=>{
+     e.preventDefault();
+     e.stopPropagation();
+     openImage(m.image,m);
+   };
+
+   bubble.append(img);
  }
  if(m.attachment && m.attachment.data && !String(m.attachment.type||"").startsWith("image/")){
   const link=document.createElement("a");
@@ -777,7 +1492,7 @@ function render(id,m){
   meta.append(read);
  }
 
- wrap.append(who,bubble,meta);
+ wrap.append(profile,bubble,meta);
 
  if(m.uid===user.uid){
   const editButton=document.createElement("button");
@@ -1011,25 +1726,64 @@ async function deleteMessage(id,m){
  }
 }
 
+
 /* 画像拡大表示 */
-function openImage(src){
+function openImage(src,m){
+
  const img=document.createElement("img");
+
  img.src=src;
  img.alt="拡大画像";
+
  $("modalContent").replaceChildren(img);
+
+ // 送信者名
+ $("imageSender").textContent=
+  m?.nick || "参加者";
+
+ // 送信日時
+ const date=new Date(m?.time || Date.now());
+
+ $("imageDate").textContent=
+  date.toLocaleDateString("ja-JP",{
+   year:"numeric",
+   month:"2-digit",
+   day:"2-digit"
+  })+" "+
+  date.toLocaleTimeString("ja-JP",{
+   hour:"2-digit",
+   minute:"2-digit"
+  });
+
+ // モーダルを表示
  $("imageModal").classList.add("open");
 }
 
+// 画像拡大画面を閉じる
 function closeImage(){
+
  $("imageModal").classList.remove("open");
+
  $("modalContent").replaceChildren();
+
+ $("imageSender").textContent="";
+ $("imageDate").textContent="";
 }
 
-$("imageClose").onclick=closeImage;
-
-$("imageModal").onclick=e=>{
- if(e.target===$("imageModal"))closeImage();
+// ×ボタン
+$("imageClose").onclick=e=>{
+ e.preventDefault();
+ e.stopPropagation();
+ closeImage();
 };
+
+// 背景部分をクリックしても閉じる
+$("imageModal").onclick=e=>{
+ if(e.target===$("imageModal")){
+  closeImage();
+ }
+};
+
 
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){
@@ -1080,6 +1834,7 @@ async function send(){
    const payload={
     uid:user.uid,
     nick:nickname,
+    avatar:avatarData,
     text,
     image:attachmentData && attachmentData.type.startsWith("image/") ? photoData : "",
     time:Date.now(),
@@ -1248,6 +2003,12 @@ $("leave").onclick=()=>{
  photoData="";
  attachmentData=null;
  editingId=null;
+ avatarData="";
+ avatarTemp="";
+ avatarImage=null;
+
+ $("avatarPreview").src="";
+ $("avatarFile").value="";
  replyTo=null;
  selectedMessage=null;
 
