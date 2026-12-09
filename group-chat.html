@@ -258,6 +258,30 @@ button:not(:disabled):active{transform:scale(.96)}
   color:#ddd;
 }
 
+#imageDownload{
+  position:absolute;
+  right:20px;
+  bottom:20px;
+  z-index:12;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:44px;
+  padding:10px 16px;
+  border:0;
+  border-radius:999px;
+  background:#fff;
+  color:#222;
+  font-size:14px;
+  font-weight:bold;
+  cursor:pointer;
+  box-shadow:0 3px 12px #0006;
+  pointer-events:auto;
+}
+#imageDownload:hover{background:#f0f0f0}
+#imageDownload:active{transform:scale(.97)}
+
 #modalContent{
   display:flex;
   align-items:center;
@@ -656,6 +680,7 @@ button:not(:disabled):active{transform:scale(.96)}
 <div id="imageModal" role="dialog" aria-modal="true" aria-label="画像拡大表示">
 
   <button id="imageClose" type="button" aria-label="閉じる">✕</button>
+  <button id="imageDownload" type="button" aria-label="画像をダウンロード">⬇ ダウンロード</button>
 
   <div id="imageInfo">
     <div id="imageSender"></div>
@@ -718,7 +743,7 @@ import {getAuth,signInAnonymously,onAuthStateChanged}
  from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import {
  getDatabase,ref,push,set,update,onChildAdded,onChildChanged,
- onChildRemoved,query,remove
+ onChildRemoved,onValue,query,remove
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
 /* Firebase Consoleで登録したWebアプリの設定 */
@@ -734,7 +759,7 @@ const firebaseConfig={
 
 const $=id=>document.getElementById(id);
 let app,auth,db,user,roomId,nickname,roomName;
-let stopAdded,stopChanged,stopRemoved;
+let stopAdded,stopChanged,stopRemoved,stopInitialValue;
 let photoData="",attachmentData=null,editingId=null,replyTo=null,selectedMessage=null;
 let messageCache=new Map();
 let pressTimer=null,longPressed=false;
@@ -977,7 +1002,6 @@ $("avatarComplete").onclick=()=>{
 
 
 let initialLoadComplete=false;
-let initialMessagesPending=0;
 
 const say=t=>$("status").textContent=t;
 const sayEntry=t=>$("entryStatus").textContent=t;
@@ -1190,7 +1214,6 @@ $("join").onclick=async()=>{
   $("searchResults").style.display="none";
   messageCache.clear();
   initialLoadComplete=false;
-  initialMessagesPending=0;
   startLoading();
 
   const list=query(messagesRef());
@@ -1198,30 +1221,29 @@ $("join").onclick=async()=>{
   stopAdded=onChildAdded(list,snap=>{
    const isNew=!messageCache.has(snap.key);
 
-   if(!initialLoadComplete)initialMessagesPending++;
-
    messageCache.set(snap.key,snap.val());
    render(snap.key,snap.val());
 
    if(isNew)handleIncoming(snap.key,snap.val());
-
-
-   if(!initialLoadComplete){
-     initialMessagesPending--;
-     clearTimeout(window._initialLoadTimer);
-     window._initialLoadTimer=setTimeout(()=>{
-       initialLoadComplete=true;
-
-       finishLoading();
-
-       requestAnimationFrame(()=>{
-         requestAnimationFrame(scrollToBottom);
-       });
-     },800);
-   }
-
   },e=>say("読み込みエラー："+e.message));
 
+  // onChildAdded は1件ずつ通知されるため、初期データ全体の同期完了は
+  // onValue の初回スナップショットで判定する。空の部屋でも確実に完了する。
+  stopInitialValue=onValue(messagesRef(),snap=>{
+   snap.forEach(child=>{
+    if(!messageCache.has(child.key)){
+     messageCache.set(child.key,child.val());
+     render(child.key,child.val());
+    }
+   });
+
+   initialLoadComplete=true;
+   finishLoading();
+
+   requestAnimationFrame(()=>{
+    requestAnimationFrame(scrollToBottom);
+   });
+  },e=>say("読み込みエラー："+e.message),{onlyOnce:true});
 
   stopChanged=onChildChanged(messagesRef(),snap=>{
    messageCache.set(snap.key,snap.val());
@@ -1234,25 +1256,6 @@ $("join").onclick=async()=>{
    if(removedElement)animateMessageRemoval(removedElement);
    runSearch();
   });
-
-  // メッセージが0件の場合でも読み込みを終了する
-  clearTimeout(window._initialLoadTimer);
-
-  window._initialLoadTimer=setTimeout(()=>{
-
-    if(!initialLoadComplete){
-
-      initialLoadComplete=true;
-
-      finishLoading();
-
-      requestAnimationFrame(()=>{
-        requestAnimationFrame(scrollToBottom);
-      });
-
-    }
-
-  },1500);
 
   say("接続しました");
  }catch(e){
@@ -1526,7 +1529,16 @@ wrap.addEventListener("pointerdown", e => {
   const startY = e.clientY;
   const pointerType = e.pointerType;
 
+  const cancelLongPressOnMove = moveEvent => {
+    if(Math.hypot(moveEvent.clientX-startX, moveEvent.clientY-startY)>12){
+      clearTimeout(pressTimer);
+      wrap.removeEventListener("pointermove",cancelLongPressOnMove);
+    }
+  };
+  wrap.addEventListener("pointermove",cancelLongPressOnMove,{passive:true});
+
   pressTimer = setTimeout(() => {
+    wrap.removeEventListener("pointermove",cancelLongPressOnMove);
     longPressed = true;
     wrap.classList.add("long-pressing");
 
@@ -1552,11 +1564,6 @@ wrap.addEventListener("pointerdown", e => {
     clearTimeout(pressTimer);
   });
 });
-
-
- ["pointerup","pointercancel","pointerleave"].forEach(event=>{
-  wrap.addEventListener(event,()=>clearTimeout(pressTimer));
- });
 
  wrap.addEventListener("click",e=>{
   if(longPressed){
@@ -1688,7 +1695,12 @@ function startEdit(id,m){
  editingId=id;
  $("message").value=m.text||"";
  photoData=m.image||"";
- $("preview").textContent=photoData?"画像付きメッセージを編集中です。":"";
+ // 既存の添付ファイルも編集画面に引き継ぐ
+ attachmentData=m.attachment ? {...m.attachment} : null;
+ $("photo").value="";
+ $("preview").textContent=attachmentData
+  ? `添付ファイル：${attachmentData.name||"添付ファイル"}（既存）`
+  : (photoData ? "画像付きメッセージを編集中です。" : "");
  $("editBar").style.display="block";
  $("send").textContent="変更を保存";
  $("message").focus();
@@ -1728,7 +1740,15 @@ async function deleteMessage(id,m){
 
 
 /* 画像拡大表示 */
+let currentImageDownloadSrc="";
+let currentImageDownloadName="chat-image";
+
 function openImage(src,m){
+
+ currentImageDownloadSrc=src;
+ const dateForName=new Date(m?.time || Date.now());
+ const stamp=[dateForName.getFullYear(),String(dateForName.getMonth()+1).padStart(2,"0"),String(dateForName.getDate()).padStart(2,"0"),String(dateForName.getHours()).padStart(2,"0"),String(dateForName.getMinutes()).padStart(2,"0")].join("");
+ currentImageDownloadName="chat-image-"+stamp;
 
  const img=document.createElement("img");
 
@@ -1759,12 +1779,53 @@ function openImage(src,m){
  $("imageModal").classList.add("open");
 }
 
+// 拡大表示中の画像をダウンロード
+$("imageDownload").onclick=async e=>{
+ e.preventDefault();
+ e.stopPropagation();
+ if(!currentImageDownloadSrc)return;
+
+ const button=$("imageDownload");
+ button.disabled=true;
+ const originalText=button.textContent;
+ button.textContent="準備中...";
+
+ let objectUrl="";
+ try{
+  const response=await fetch(currentImageDownloadSrc);
+  if(!response.ok)throw new Error("画像を取得できませんでした");
+  const blob=await response.blob();
+  objectUrl=URL.createObjectURL(blob);
+  const extension=(blob.type.split("/")[1]||"png").split(";")[0].replace("jpeg","jpg");
+  const link=document.createElement("a");
+  link.href=objectUrl;
+  link.download=currentImageDownloadName+"."+extension;
+  document.body.append(link);
+  link.click();
+  link.remove();
+ }catch(error){
+  // fetch が許可されない外部画像の場合は、ブラウザ標準のダウンロード属性で試す
+  const link=document.createElement("a");
+  link.href=currentImageDownloadSrc;
+  link.download=currentImageDownloadName;
+  link.rel="noopener";
+  document.body.append(link);
+  link.click();
+  link.remove();
+ }finally{
+  if(objectUrl)setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+  button.disabled=false;
+  button.textContent=originalText;
+ }
+};
+
 // 画像拡大画面を閉じる
 function closeImage(){
 
  $("imageModal").classList.remove("open");
 
  $("modalContent").replaceChildren();
+ currentImageDownloadSrc="";
 
  $("imageSender").textContent="";
  $("imageDate").textContent="";
@@ -1816,14 +1877,21 @@ async function send(){
     return;
    }
 
+   const isImageAttachment=!!attachmentData && String(attachmentData.type||"").startsWith("image/");
    const editPayload={
     text,
-    image:attachmentData && attachmentData.type.startsWith("image/") ? photoData : (photoData||""),
+    image:isImageAttachment ? photoData : (photoData||""),
+    // null を指定すると Firebase Realtime Database 上の古い添付情報を削除できる
+    attachment:attachmentData && !isImageAttachment
+     ? {
+        name:attachmentData.name,
+        type:attachmentData.type,
+        data:attachmentData.data,
+        size:attachmentData.size
+       }
+     : null,
     editedAt:Date.now()
    };
-   if(attachmentData && !attachmentData.type.startsWith("image/")){
-    editPayload.attachment={name:attachmentData.name,type:attachmentData.type,data:attachmentData.data,size:attachmentData.size};
-   }
    await update(messageRef(editingId),editPayload);
 
    say("メッセージを編集しました");
@@ -1994,11 +2062,14 @@ function runSearch(){
 
 /* 退出 */
 $("leave").onclick=()=>{
+ clearInterval(loadingTimer);
+ $("loadingArea").hidden=true;
  stopAdded?.();
  stopChanged?.();
  stopRemoved?.();
+ stopInitialValue?.();
 
- stopAdded=stopChanged=stopRemoved=null;
+ stopAdded=stopChanged=stopRemoved=stopInitialValue=null;
  roomId=null;
  photoData="";
  attachmentData=null;
