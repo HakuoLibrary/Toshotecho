@@ -1995,6 +1995,9 @@ function applyChatSettings(settings){
  $("receivedColor").value=settings.received||settingsDefaults.received;
  $("sentColor").value=settings.sent||settingsDefaults.sent;
  $("enterBehavior").value=settings.enterBehavior==="send"?"send":"newline";
+ $("message").placeholder=settings.enterBehavior==="send"
+  ?"メッセージを入力（Enterで送信・Enter+Shiftで改行）"
+  :"メッセージを入力（Enterで改行）";
 }
 function readChatSettings(){return {font:$("fontChoice").value,page:$("pageColor").value,chat:$("chatColor").value,received:$("receivedColor").value,sent:$("sentColor").value,enterBehavior:$("enterBehavior").value};}
 function openSettings(){let saved={};try{saved=JSON.parse(localStorage.getItem("toshotecho-chat-settings")||"{}");}catch{}applyChatSettings({...settingsDefaults,...saved});$("settingsModal").hidden=false;}
