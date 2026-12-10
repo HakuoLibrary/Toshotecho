@@ -593,7 +593,7 @@ button:not(:disabled):active{transform:scale(.96)}
 </div>
 
 <textarea id="message" maxlength="1000" rows="2"
- placeholder="メッセージを入力（Enterで送信・Shift+Enterで改行）"></textarea>
+ placeholder="メッセージを入力（Enterで改行）"></textarea>
 
 <p id="preview" class="small"></p>
 <button id="send" class="primary" style="margin-top:9px">送信 ➤</button>
@@ -623,7 +623,7 @@ button:not(:disabled):active{transform:scale(.96)}
       空白のトークルームが表示されたら、あなたが招待者です。１人だけ招待すれば個別チャットになり、誰も招待しなければあなただけのトークルームになります。<br><br></p>
       
       <h3>3. メッセージ・画像を送信する</h3>
-      <p>入力欄にメッセージを入力し、「送信」ボタンを押してください。Enterキーでも送信できます。Shift＋Enterで改行できます。<br>
+      <p>入力欄にメッセージを入力し、「送信」ボタンを押してください。Enterキーの動作は「設定」から「改行」または「送信」に変更できます。<br>
       画像やPDFなどのファイルを送信したい場合は、「ファイルを添付」ボタンから選択してください（3MB以下）。その後、送信ボタンを押すと送信できます。<br><br></p>
 
       <h3>4. 特定のメッセージに返信する</h3>
@@ -665,6 +665,12 @@ button:not(:disabled):active{transform:scale(.96)}
   <h2 id="settingsTitle">⚙ チャット設定</h2>
   <label class="settings-field" for="fontChoice">フォント
    <select id="fontChoice"><option value="system">標準フォント</option><option value="yasashisa">やさしさゴシック</option><option value="yasashisa-bold">やさしさゴシック（太字）</option></select>
+  </label>
+  <label class="settings-field" for="enterBehavior">Enterキーを押した時の動作
+   <select id="enterBehavior">
+    <option value="newline">改行</option>
+    <option value="send">送信</option>
+   </select>
   </label>
   <div class="settings-color-row"><label for="pageColor">ページの背景色</label><input id="pageColor" type="color" value="#eef1f4"></div>
   <div class="settings-color-row"><label for="chatColor">トーク欄の背景色</label><input id="chatColor" type="color" value="#ffffff"></div>
@@ -1009,12 +1015,18 @@ const messagesRef=()=>ref(db,`rooms/${roomId}/messages`);
 const messageRef=id=>ref(db,`rooms/${roomId}/messages/${id}`);
 
 
-function scrollToBottom(){
-  const el = $("messages");
-  el.scrollTo({
-    top: el.scrollHeight,
-    behavior: "smooth"
-  });
+function scrollToBottom(behavior="auto"){
+ const el=$("messages");
+ if(!el)return;
+ const move=()=>{el.scrollTop=el.scrollHeight;};
+ move();
+ requestAnimationFrame(()=>{
+  move();
+  requestAnimationFrame(move);
+ });
+ if(behavior==="smooth"){
+  el.scrollTo({top:el.scrollHeight,behavior:"smooth"});
+ }
 }
 
 /* 読み込み進捗表示 */
@@ -1240,9 +1252,10 @@ $("join").onclick=async()=>{
    initialLoadComplete=true;
    finishLoading();
 
-   requestAnimationFrame(()=>{
-    requestAnimationFrame(scrollToBottom);
-   });
+   // 読み込み表示が消えた後にも再調整し、PCで途中停止するのを防ぐ。
+   scrollToBottom();
+   setTimeout(()=>scrollToBottom(),750);
+   setTimeout(()=>scrollToBottom(),1100);
   },e=>say("読み込みエラー："+e.message),{onlyOnce:true});
 
   stopChanged=onChildChanged(messagesRef(),snap=>{
@@ -1441,6 +1454,11 @@ function render(id,m){
    img.src=m.image;
    img.alt="送信画像";
    img.loading="lazy";
+   img.addEventListener("load",()=>{
+    const messageList=$("messages");
+    const distance=messageList.scrollHeight-messageList.scrollTop-messageList.clientHeight;
+    if(distance<140)scrollToBottom();
+   });
 
    img.onclick=(e)=>{
      e.preventDefault();
@@ -1936,7 +1954,17 @@ async function send(){
 $("send").onclick=send;
 
 $("message").addEventListener("keydown",e=>{
- if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){
+ if(e.key!=="Enter"||e.isComposing)return;
+
+ let enterBehavior="newline";
+ try{
+  const saved=JSON.parse(localStorage.getItem("toshotecho-chat-settings")||"{}");
+  enterBehavior=saved.enterBehavior==="send"?"send":"newline";
+ }catch{}
+
+ // 初期設定は改行。送信モードを選んだ場合だけEnterで送信する。
+ // Shift+Enterはどちらの設定でも改行として扱う。
+ if(enterBehavior==="send"&&!e.shiftKey){
   e.preventDefault();
   send();
  }
@@ -1949,7 +1977,7 @@ $("emojiPicker").querySelectorAll("button").forEach(button=>{
 });
 
 /* 設定：フォント・チャット色をブラウザ内に保存 */
-const settingsDefaults={font:"system",page:"#eef1f4",chat:"#ffffff",received:"#f0f0f0",sent:"#b9f6ca"};
+const settingsDefaults={font:"system",page:"#eef1f4",chat:"#ffffff",received:"#f0f0f0",sent:"#b9f6ca",enterBehavior:"newline"};
 function applyChatSettings(settings){
  const root=document.documentElement;
  root.style.setProperty("--page-bg",settings.page||settingsDefaults.page);
@@ -1966,8 +1994,9 @@ function applyChatSettings(settings){
  $("chatColor").value=settings.chat||settingsDefaults.chat;
  $("receivedColor").value=settings.received||settingsDefaults.received;
  $("sentColor").value=settings.sent||settingsDefaults.sent;
+ $("enterBehavior").value=settings.enterBehavior==="send"?"send":"newline";
 }
-function readChatSettings(){return {font:$("fontChoice").value,page:$("pageColor").value,chat:$("chatColor").value,received:$("receivedColor").value,sent:$("sentColor").value};}
+function readChatSettings(){return {font:$("fontChoice").value,page:$("pageColor").value,chat:$("chatColor").value,received:$("receivedColor").value,sent:$("sentColor").value,enterBehavior:$("enterBehavior").value};}
 function openSettings(){let saved={};try{saved=JSON.parse(localStorage.getItem("toshotecho-chat-settings")||"{}");}catch{}applyChatSettings({...settingsDefaults,...saved});$("settingsModal").hidden=false;}
 $("settingsBtn").onclick=openSettings;
 $("settingsClose").onclick=()=>{const settings=readChatSettings();applyChatSettings(settings);try{localStorage.setItem("toshotecho-chat-settings",JSON.stringify(settings));}catch{}$("settingsModal").hidden=true;};
