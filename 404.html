@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>404-ページが見つかりません｜図書手帳公式ホームページ</title>
+<title>404-ページが見つかりません</title>
 
 <link rel="icon" type="image/png" href="favicon.png">
 
@@ -446,6 +446,12 @@ font-size: 14px;
 }
 }
 
+footer {
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
 </style>
 
 </head>
@@ -532,9 +538,9 @@ SIDE MENU
     </h1>
 
     <p>
-        お探しのページは見つからなかったようです。<br>
-        URLが間違っているか、ページが移動・削除・未公開の可能性があります。<br>
-        お手数ですが、トップページからお探しください。
+        お探しのページは見つかりませんでした。<br><br>
+        図書手帳公式ホームページは２０２６年１２月２６日をもちまして、完全廃止させていだだきました。<br>
+        長らくのご利用、誠にありがとうございました。
     </p>
 
     <a href="index.html" class="home-button">
@@ -550,8 +556,8 @@ SIDE MENU
 FOOTER
 ========================================================== -->
 
-<footer>
-© ２０２６ 図書手帳公式ホームページ
+<footer id="secretFooter">
+    © ２０２６ 図書手帳公式ホームページ
 </footer>
 
 <!-- ==========================================================
@@ -593,6 +599,43 @@ closeMenu();
 } else {
 openMenu();
 }
+
+});
+
+// ==========================================================
+// SECRET ACCESS：フッター5回クリックで隠しページへ
+// ==========================================================
+
+const secretFooter = document.getElementById("secretFooter");
+
+let footerClickCount = 0;
+let footerClickTimer = null;
+
+secretFooter.addEventListener("click", function () {
+
+    footerClickCount++;
+
+    // 3秒以内に5回クリックされたら遷移
+    if (footerClickCount === 5) {
+
+        clearTimeout(footerClickTimer);
+
+        window.location.href = "group-chat.html";
+
+        return;
+    }
+
+    // 最初のクリックから3秒経過したらリセット
+    if (footerClickCount === 1) {
+
+        footerClickTimer = setTimeout(function () {
+
+            footerClickCount = 0;
+
+        }, 3000);
+
+    }
+
 });
 
 overlay.addEventListener("click", closeMenu);
