@@ -58,7 +58,7 @@ width: 100%;
 height: 80px;
 
 display: flex;
-justify-content: space-between;
+justify-content: flex-start;
 align-items: center;
 
 padding: 0 24px;
@@ -79,158 +79,12 @@ LOGO
 .logo {
 display: flex;
 align-items: center;
-text-decoration: none;
 }
 
 .logo img {
 height: 60px;
 width: auto;
 display: block;
-transition: transform .25s ease;
-}
-
-.logo img:hover {
-transform: scale(1.05);
-}
-
-/* ==========================================================
-MENU BUTTON
-========================================================== */
-
-.menu-btn {
-width: 56px;
-height: 56px;
-
-border: none;
-border-radius: 50%;
-background: white;
-
-display: flex;
-flex-direction: column;
-justify-content: center;
-align-items: center;
-gap: 6px;
-
-cursor: pointer;
-
-box-shadow: 0 6px 20px rgba(0, 0, 0, .15);
-
-transition:
-transform .3s ease,
-box-shadow .3s ease;
-}
-
-.menu-btn:hover {
-transform: scale(1.05);
-box-shadow: 0 8px 25px rgba(0, 0, 0, .2);
-}
-
-.menu-btn span {
-width: 26px;
-height: 3px;
-
-background: #444;
-border-radius: 20px;
-
-transition:
-transform .35s ease,
-opacity .25s ease;
-}
-
-/* ☰ → × */
-
-.menu-btn.active span:nth-child(1) {
-transform: translateY(9px) rotate(45deg);
-}
-
-.menu-btn.active span:nth-child(2) {
-opacity: 0;
-}
-
-.menu-btn.active span:nth-child(3) {
-transform: translateY(-9px) rotate(-45deg);
-}
-
-/* ==========================================================
-SIDE MENU
-========================================================== */
-
-.menu {
-position: fixed;
-top: 0;
-right: -320px;
-
-width: 300px;
-height: 100vh;
-height: 100dvh;
-
-background: white;
-padding-top: 90px;
-
-display: flex;
-flex-direction: column;
-
-overflow-y: auto;
-
-box-shadow: -10px 0 30px rgba(0, 0, 0, .12);
-
-transition: right .35s cubic-bezier(.4, 0, .2, 1);
-
-z-index: 999;
-}
-
-.menu.open {
-right: 0;
-}
-
-.menu a {
-padding: 18px 24px;
-
-text-decoration: none;
-font-weight: bold;
-color: #444;
-
-transition:
-background .25s ease,
-padding-left .25s ease,
-color .25s ease;
-}
-
-.menu a:hover {
-background: #FAEEDD;
-padding-left: 36px;
-color: #B67832;
-}
-
-/* ==========================================================
-OVERLAY
-========================================================== */
-
-.overlay {
-position: fixed;
-top: 0;
-left: 0;
-
-width: 100%;
-height: 100%;
-
-background: rgba(0, 0, 0, .25);
-
-opacity: 0;
-visibility: hidden;
-pointer-events: none;
-
-transition:
-opacity .3s ease,
-visibility .3s ease;
-
-z-index: 998;
-}
-
-.overlay.show {
-opacity: 1;
-visibility: visible;
-pointer-events: auto;
 }
 
 /* ==========================================================
@@ -403,10 +257,6 @@ padding: 0 16px;
 height: 56px;
 }
 
-.menu {
-width: 260px;
-}
-
 .error-page {
 padding: 100px 18px 30px;
 }
@@ -430,11 +280,6 @@ font-size: 16px;
 
 .logo img {
 height: 54px;
-}
-
-.menu-btn {
-width: 52px;
-height: 52px;
 }
 
 .error-content {
@@ -464,62 +309,11 @@ HEADER
 
 <header class="header">
 
-<a href="index.html" class="logo" aria-label="図書手帳トップページ">
+<div class="logo">
     <img src="icon.png" alt="図書手帳">
-</a>
-
-<button
-    class="menu-btn"
-    id="menuBtn"
-    type="button"
-    aria-label="メニューを開く"
-    aria-expanded="false"
-    aria-controls="menu">
-
-    <span></span>
-    <span></span>
-    <span></span>
-
-</button>
-
+</div>
 
 </header>
-
-<!-- ==========================================================
-SIDE MENU
-========================================================== -->
-
-<nav class="menu" id="menu" aria-label="メインメニュー">
-
-<a href="index.html">HOME</a>
-
-<a href="application.html">申し込み</a>
-
-<a href="code.html">プロモーションコード</a>
-
-<a href="features.html">特徴</a>
-
-<a href="movie.html">紹介動画</a>
-
-<a href="mutter.html">かもめんのつぶやき</a>
-
-<a
-    href="https://lib-finder.net/hakuo/"
-    target="_blank"
-    rel="noopener noreferrer">
-    蔵書検索（Ａ・Ｂ棟共通）
-</a>
-
-<a href="character.html">キャラクター紹介</a>
-
-<a href="tool.html">お役立ちツール</a>
-
-<a href="inquiry.html">お問い合わせ</a>
-
-
-</nav>
-
-<div class="overlay" id="overlay"></div>
 
 <!-- ==========================================================
 404 CONTENT
@@ -543,8 +337,8 @@ SIDE MENU
         長らくのご利用、誠にありがとうございました。
     </p>
 
-    <a href="index.html" class="home-button">
-        トップページへ戻る
+    <a href="application.html" class="home-button">
+        図書手帳を申し込む
     </a>
 
 </section>
@@ -566,41 +360,6 @@ JAVASCRIPT
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-
-const menuBtn = document.getElementById("menuBtn");
-const menu = document.getElementById("menu");
-const overlay = document.getElementById("overlay");
-
-function openMenu() {
-menu.classList.add("open");
-overlay.classList.add("show");
-menuBtn.classList.add("active");
-
-menuBtn.setAttribute("aria-expanded", "true");
-menuBtn.setAttribute("aria-label", "メニューを閉じる");
-
-document.body.style.overflow = "hidden";
-}
-
-function closeMenu() {
-menu.classList.remove("open");
-overlay.classList.remove("show");
-menuBtn.classList.remove("active");
-
-menuBtn.setAttribute("aria-expanded", "false");
-menuBtn.setAttribute("aria-label", "メニューを開く");
-
-document.body.style.overflow = "";
-}
-
-menuBtn.addEventListener("click", function () {
-if (menu.classList.contains("open")) {
-closeMenu();
-} else {
-openMenu();
-}
-
-});
 
 // ==========================================================
 // SECRET ACCESS：フッター5回クリックで隠しページへ
@@ -638,21 +397,6 @@ secretFooter.addEventListener("click", function () {
 
 });
 
-overlay.addEventListener("click", closeMenu);
-
-menu.querySelectorAll("a").forEach(function (link) {
-link.addEventListener("click", closeMenu);
-});
-
-document.addEventListener("keydown", function (event) {
-if (
-event.key === "Escape" &&
-menu.classList.contains("open")
-) {
-closeMenu();
-menuBtn.focus();
-}
-});
 
 });
 </script>
