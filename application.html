@@ -68,7 +68,7 @@ body::after{
 
 
 .header{position:fixed;top:0;left:0;width:100%;height:80px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;background:rgba(255,255,255,.72);backdrop-filter:blur(12px);box-shadow:0 5px 20px rgba(0,0,0,.08);z-index:1000}
-.logo img{height:52px;width:auto;display:block;transition:.25s}.logo img:hover{transform:scale(1.05)}
+.logo img{height:52px;width:auto;display:block}
 .menu-btn{width:56px;height:56px;border:0;border-radius:50%;background:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.15);transition:.3s}
 .menu-btn:hover{transform:scale(1.05)}.menu-btn span{width:26px;height:3px;background:#444;border-radius:20px;transition:.35s}
 .menu-btn.active span:nth-child(1){transform:translateY(9px) rotate(45deg)}.menu-btn.active span:nth-child(2){opacity:0}.menu-btn.active span:nth-child(3){transform:translateY(-9px) rotate(-45deg)}
@@ -165,14 +165,8 @@ footer{background:#E8D5BB;padding:40px 20px;text-align:center;color:#666;margin-
 <div id="offlineOverlay" aria-live="assertive"><div class="offline-card"><div class="offline-icon">📡</div><h2>Wi-Fiに接続していません</h2><p>インターネット接続を確認してください。<br>接続したあと、「再読み込み」を押してください。</p><button class="reload-button" id="reloadButton">再読み込み</button></div></div>
 
 <header class="header">
-<a href="index.html" class="logo"><img src="icon.png" alt="図書手帳"></a>
-<button class="menu-btn" id="menuBtn" aria-label="メニュー"><span></span><span></span><span></span></button>
+<div class="logo"><img src="icon.png" alt="図書手帳"></div>
 </header>
-<nav class="menu" id="menu">
-<a href="index.html">HOME</a><a href="application.html">申し込み</a><a href="code.html">プロモーションコード</a><a href="features.html">特徴</a><a href="movie.html">紹介動画</a><a href="mutter.html">かもめんのつぶやき</a>
-<a href="https://lib-finder.net/hakuo/" target="_blank" rel="noopener noreferrer">蔵書検索（Ａ・Ｂ棟共通）</a><a href="character.html">キャラクター紹介</a><a href="tool.html">お役立ちツール</a><a href="inquiry.html">お問い合わせ</a>
-</nav>
-<div class="overlay" id="overlay"></div>
 
 <h1 class="page-title">申し込み</h1>
 
@@ -319,7 +313,7 @@ footer{background:#E8D5BB;padding:40px 20px;text-align:center;color:#666;margin-
 </form>
 
 <div class="loading" id="loading"><div class="spinner"></div><strong>送信しています…</strong><p>そのままお待ちください。</p></div>
-<div class="complete" id="complete"><div class="complete-icon">✓</div><h2>お申し込みを受け付けました</h2><p>図書手帳の発行申込が送信されました。<br>ありがとうございました。<br>以下の受付番号を必ず控えてください。</p><div class="reception-number-box"><div class="reception-number-label">受付番号</div><div class="reception-number" id="receptionNumber">------</div><p>この受付番号は、図書手帳の受け取りや申し込みを確認をする際、またＰＤＦ版図書手帳の請求に使用します。<br>スクリーンショットを撮るなどして控えておいてください。</p></div><p class="small-warning"><br><br>受付番号を控えた後、このページは閉じて構いません。</p><a class="complete-home-button" href="index.html">ホームへ戻る</a></div>
+<div class="complete" id="complete"><div class="complete-icon">✓</div><h2>お申し込みを受け付けました</h2><p>図書手帳の発行申込が送信されました。<br>ありがとうございました。<br>以下の受付番号を必ず控えてください。</p><div class="reception-number-box"><div class="reception-number-label">受付番号</div><div class="reception-number" id="receptionNumber">------</div><p>この受付番号は、図書手帳の受け取りや申し込みを確認をする際、またＰＤＦ版図書手帳の請求に使用します。<br>スクリーンショットを撮るなどして控えておいてください。</p></div><p class="small-warning"><br><br>受付番号を控えた後、このページは閉じて構いません。</p></div>
 </div></section>
 
 <div class="confirm-layer" id="confirmLayer">
@@ -351,7 +345,6 @@ const DESIGNS=[
 /* ↑ design1.png～design8.pngを同じフォルダに置けば本物の画像に差し替えられます。 */
 
 const $=id=>document.getElementById(id);
-const menuBtn=$("menuBtn"),menu=$("menu"),overlay=$("overlay");
 
 
 /* ===== 受付番号 =====
@@ -372,9 +365,6 @@ function generateReceptionNumber(){
   ).join("");
 }
 
-function closeMenu(){menu.classList.remove("open");overlay.classList.remove("show");menuBtn.classList.remove("active")}
-menuBtn.addEventListener("click",()=>{const x=menu.classList.toggle("open");overlay.classList.toggle("show",x);menuBtn.classList.toggle("active",x)});
-overlay.addEventListener("click",closeMenu);
 
 
 /* ===== オフライン表示 ===== */
