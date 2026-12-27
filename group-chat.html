@@ -113,7 +113,17 @@ button:not(:disabled):active{transform:scale(.96)}
 .attachment-file-icon{font-size:22px;flex-shrink:0}
 .attachment-file-name{font-weight:600;font-size:13px;overflow-wrap:anywhere}
 .attachment-file-size{font-size:11px;color:#777;margin-top:2px}
-#message{width:100%;min-height:43px;max-height:150px;resize:vertical}
+#message{
+  display:block;
+  width:100%;
+  height:auto;
+  min-height:calc(1.5em + 26px);
+  max-height:none;
+  line-height:1.5;
+  resize:none;
+  overflow-y:hidden;
+  overscroll-behavior:contain;
+}
 #status{font-size:12px;color:#666;margin-top:9px}
 #stamps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 #stamps button{font-size:23px;background:#f2f4f5}
@@ -403,6 +413,9 @@ button:not(:disabled):active{transform:scale(.96)}
   align-items:center;
   justify-content:center;
   padding:15px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
 }
 
 #avatarEditor[hidden]{
@@ -421,6 +434,7 @@ button:not(:disabled):active{transform:scale(.96)}
 #avatarCropArea{
   width:240px;
   height:240px;
+  flex:0 0 240px;
   border-radius:50%;
   overflow:hidden;
   border:3px solid #06c755;
@@ -428,6 +442,10 @@ button:not(:disabled):active{transform:scale(.96)}
   position:relative;
   background:#eee;
   touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+  overscroll-behavior:contain;
 }
 
 #avatarCropImage{
@@ -441,8 +459,10 @@ button:not(:disabled):active{transform:scale(.96)}
 }
 
 #avatarZoom{
+  display:block;
   width:100%;
   margin:12px 0;
+  touch-action:pan-x;
 }
 
 .avatar-editor-actions{
@@ -592,7 +612,7 @@ button:not(:disabled):active{transform:scale(.96)}
 <input id="photo" type="file" accept="*/*" hidden>
 </div>
 
-<textarea id="message" maxlength="1000" rows="2"
+<textarea id="message" maxlength="1000" rows="1"
  placeholder="メッセージを入力（Enterで改行）"></textarea>
 
 <p id="preview" class="small"></p>
@@ -719,7 +739,7 @@ button:not(:disabled):active{transform:scale(.96)}
       <input type="range"
              id="avatarZoom"
              min="1"
-             max="3"
+             max="5"
              step="0.01"
              value="1">
     </label>
@@ -782,6 +802,7 @@ let avatarY=0;
 let avatarScale=1;
 
 let avatarDragging=false;
+let avatarPreviousBodyOverflow="";
 let avatarStartX=0;
 let avatarStartY=0;
 let avatarBaseX=0;
@@ -857,6 +878,9 @@ $("avatarFile").onchange=e=>{
 /* 編集画面 */
 function openAvatarEditor(){
 
+ // 編集中に背面のページがスクロールしないよう固定する
+ avatarPreviousBodyOverflow=document.body.style.overflow;
+ document.body.style.overflow="hidden";
  $("avatarEditor").hidden=false;
 
  avatarX=0;
@@ -908,6 +932,7 @@ $("avatarZoom").oninput=e=>{
 /* ドラッグ開始 */
 $("avatarCropArea").onpointerdown=e=>{
 
+ e.preventDefault();
  avatarDragging=true;
 
  avatarStartX=e.clientX;
@@ -923,6 +948,7 @@ $("avatarCropArea").onpointerdown=e=>{
 $("avatarCropArea").onpointermove=e=>{
 
  if(!avatarDragging)return;
+ e.preventDefault();
 
  avatarX=avatarBaseX+
   (e.clientX-avatarStartX);
@@ -934,7 +960,8 @@ $("avatarCropArea").onpointermove=e=>{
 };
 
 /* ドラッグ終了 */
-$("avatarCropArea").onpointerup=()=>{
+$("avatarCropArea").onpointerup=e=>{
+ e.preventDefault();
  avatarDragging=false;
 };
 
@@ -942,9 +969,14 @@ $("avatarCropArea").onpointercancel=()=>{
  avatarDragging=false;
 };
 
+$("avatarCropArea").onlostpointercapture=()=>{
+ avatarDragging=false;
+};
+
 /* キャンセル */
 $("avatarCancel").onclick=()=>{
  $("avatarEditor").hidden=true;
+ document.body.style.overflow=avatarPreviousBodyOverflow;
  $("avatarFile").value="";
  avatarTemp="";
 };
@@ -1002,6 +1034,7 @@ $("avatarComplete").onclick=()=>{
  $("avatarPreview").src=avatarData;
 
  $("avatarEditor").hidden=true;
+ document.body.style.overflow=avatarPreviousBodyOverflow;
 
  sayEntry("プロフィール画像を設定しました。");
 };
@@ -1011,6 +1044,29 @@ let initialLoadComplete=false;
 
 const say=t=>$("status").textContent=t;
 const sayEntry=t=>$("entryStatus").textContent=t;
+
+/* メッセージ入力欄：1～10行に合わせて自動伸縮 */
+function resizeMessageInput(){
+ const el=$("message");
+ if(!el)return;
+
+ const style=getComputedStyle(el);
+ const lineHeight=parseFloat(style.lineHeight)||24;
+ const paddingTop=parseFloat(style.paddingTop)||0;
+ const paddingBottom=parseFloat(style.paddingBottom)||0;
+ const borderTop=parseFloat(style.borderTopWidth)||0;
+ const borderBottom=parseFloat(style.borderBottomWidth)||0;
+ const oneLineHeight=lineHeight+paddingTop+paddingBottom+borderTop+borderBottom;
+ const maxHeight=lineHeight*10+paddingTop+paddingBottom+borderTop+borderBottom;
+
+ el.style.height="auto";
+ const desiredHeight=Math.max(el.scrollHeight,oneLineHeight);
+ const nextHeight=Math.min(desiredHeight,maxHeight);
+ el.style.height=nextHeight+"px";
+ el.style.overflowY=desiredHeight>maxHeight+1?"auto":"hidden";
+}
+$("message").addEventListener("input",resizeMessageInput);
+window.addEventListener("resize",resizeMessageInput);
 const messagesRef=()=>ref(db,`rooms/${roomId}/messages`);
 const messageRef=id=>ref(db,`rooms/${roomId}/messages/${id}`);
 
@@ -1221,6 +1277,7 @@ $("join").onclick=async()=>{
   $("roomTitle").textContent=roomName;
   $("entry").style.display="none";
   $("chat").style.display="block";
+  resizeMessageInput();
   $("messages").replaceChildren();
   $("searchResults").replaceChildren();
   $("searchResults").style.display="none";
@@ -1712,6 +1769,7 @@ function startEdit(id,m){
 
  editingId=id;
  $("message").value=m.text||"";
+ resizeMessageInput();
  photoData=m.image||"";
  // 既存の添付ファイルも編集画面に引き継ぐ
  attachmentData=m.attachment ? {...m.attachment} : null;
@@ -1729,6 +1787,7 @@ $("editCancel").onclick=cancelEdit;
 function cancelEdit(){
  editingId=null;
  $("message").value="";
+ resizeMessageInput();
  photoData="";
  attachmentData=null;
  $("photo").value="";
@@ -1935,6 +1994,7 @@ async function send(){
    await set(item,payload);
 
    $("message").value="";
+   resizeMessageInput();
    photoData="";
    attachmentData=null;
    $("photo").value="";
@@ -1952,6 +2012,8 @@ async function send(){
 }
 
 $("send").onclick=send;
+
+resizeMessageInput();
 
 $("message").addEventListener("keydown",e=>{
  if(e.key!=="Enter"||e.isComposing)return;
@@ -1973,7 +2035,7 @@ $("message").addEventListener("keydown",e=>{
 /* 絵文字ピッカー（にっこりボタンは設けず、文字ボタンから開く） */
 $("emojiBtn").onclick=()=>{$("emojiPicker").hidden=!$("emojiPicker").hidden;};
 $("emojiPicker").querySelectorAll("button").forEach(button=>{
- button.onclick=()=>{const el=$("message"),start=el.selectionStart,end=el.selectionEnd;el.setRangeText(button.textContent,start,end,"end");el.focus();$("emojiPicker").hidden=true;};
+ button.onclick=()=>{const el=$("message"),start=el.selectionStart,end=el.selectionEnd;el.setRangeText(button.textContent,start,end,"end");resizeMessageInput();el.focus();$("emojiPicker").hidden=true;};
 });
 
 /* 設定：フォント・チャット色をブラウザ内に保存 */
